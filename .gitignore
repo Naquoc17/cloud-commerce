@@ -1,0 +1,62 @@
+# SAM build artifacts
+.aws-sam/
+samconfig.toml.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+.env.local
+.env.*.local
+
+# AWS credentials — NEVER commit
+.aws/
+aws-credentials
+*.pem
+*.key
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Test artifacts
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+reports/
+*.xml
+
+# CDK (Build Stage 38)
+cdk.out/
+node_modules/
+*.js.map
+package-lock.json
+
+# Terraform (reference only — not used in this project)
+.terraform/
+*.tfstate
+*.tfstate.backup
+
+# Temporary
+*.tmp
+*.bak
+*.log
+packaged.yaml

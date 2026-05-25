@@ -1,0 +1,103 @@
+# DVA-C02 S6: CodeBuild build specification
+# Reference: DVA S6 Q-set — CodeBuild project configuration, buildspec syntax
+# This file is used by CodePipeline (Build Stage 34) to build and package the SAM app.
+#
+# Phases:
+#   install     → install SAM CLI + Python deps
+#   pre_build   → lint + unit tests (fail fast)
+#   build       → sam build + sam package (upload to S3)
+#   post_build  → print summary
+#
+# Artifacts: packaged.yaml (passed to CodeDeploy stage in pipeline)
+
+version: 0.2
+
+env:
+  variables:
+    # DVA S6: Environment variables in CodeBuild
+    STAGE: dev
+    REGION: ap-southeast-1
+  parameter-store:
+    # DVA S1: Build 20 — Secrets Manager / SSM Parameter Store in CodeBuild
+    # ARTIFACT_BUCKET: /lambdastore/dev/artifact-bucket
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - echo "Installing SAM CLI and test dependencies..."
+      - pip install --upgrade aws-sam-cli
+      - pip install pytest pytest-mock moto ruff
+      # Install Lambda function dependencies for testing
+      - |
+        for dir in src/*/; do
+          if [ -f "$dir/requirements.txt" ]; then
+            pip install -r "$dir/requirements.txt" --quiet
+          fi
+        done
+
+  pre_build:
+    commands:
+      - echo "=== Lint Phase ==="
+      # DVA S6: sam validate checks CloudFormation/SAM template syntax
+      - sam validate --lint
+      # Code quality check
+      - python -m ruff check src/ tests/ || true
+      - echo "=== Unit Test Phase ==="
+      # DVA S6: Tests run BEFORE build — fail fast on broken code
+      - python -m pytest tests/unit -v --tb=short -x
+      - echo "Pre-build complete."
+
+  build:
+    commands:
+      - echo "=== SAM Build Phase ==="
+      # DVA S6: sam build compiles each Lambda function into .aws-sam/build/
+      # --parallel: build all functions concurrently
+      # --cached:   skip unchanged functions (faster CI)
+      - sam build --parallel --cached
+      - echo "=== SAM Package Phase ==="
+      # DVA S6: sam package uploads Lambda ZIPs to S3, outputs packaged template
+      # ARTIFACT_BUCKET is the S3 bucket created by CodePipeline infrastructure
+      - sam package
+          --s3-bucket $ARTIFACT_BUCKET
+          --s3-prefix lambdastore/$STAGE/$CODEBUILD_BUILD_NUMBER
+          --output-template-file packaged.yaml
+          --region $REGION
+      - echo "Packaged template written to packaged.yaml"
+
+  post_build:
+    commands:
+      - echo "=== Build Summary ==="
+      - echo "Build number  $CODEBUILD_BUILD_NUMBER"
+      - echo "Commit ID     $CODEBUILD_RESOLVED_SOURCE_VERSION"
+      - echo "Stage         $STAGE"
+      - echo "Artifact      packaged.yaml"
+      - |
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" = "1" ]; then
+          echo "BUILD SUCCESS — artifact ready for CodeDeploy"
+        else
+          echo "BUILD FAILED"
+          exit 1
+        fi
+
+# DVA S6: Artifacts passed to the next CodePipeline stage (Deploy)
+artifacts:
+  files:
+    - packaged.yaml   # SAM packaged CloudFormation template
+    - appspec.yaml    # CodeDeploy deployment specification
+  discard-paths: yes
+  name: lambdastore-$CODEBUILD_BUILD_NUMBER
+
+# DVA S6: Cache speeds up subsequent builds (avoids reinstalling SAM CLI)
+cache:
+  paths:
+    - '/root/.cache/pip/**/*'
+    - '.aws-sam/build/**/*'
+
+# DVA S7: CodeBuild reports test results to CloudWatch
+reports:
+  pytest-results:
+    files:
+      - 'reports/test-results.xml'
+    file-format: JUNITXML

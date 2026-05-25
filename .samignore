@@ -1,0 +1,24 @@
+# SAM ignores these paths when packaging Lambda functions
+# Keeps deployment packages small and fast
+
+# Dev/test files (not needed in Lambda runtime)
+tests/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+**/conftest.py
+**/.coverage
+
+# Documentation
+*.md
+*.txt
+!requirements.txt
+
+# IDE
+.idea/
+.vscode/
+
+# Local env
+.env
+.env.local

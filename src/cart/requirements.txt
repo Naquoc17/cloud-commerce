@@ -1,0 +1,3 @@
+aws-lambda-powertools>=3.0.0
+boto3>=1.34.0
+# redis>=5.0.0  # Uncomment at Build Stage 13 — ElastiCache Redis
