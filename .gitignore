@@ -1,0 +1,24 @@
+# AWS / credentials
+.aws/
+*.pem
+*.ppk
+credentials
+aws-exports.js
+
+# CloudFormation packaged output
+packaged-*.yaml
+*.packaged.yaml
+
+# Local params with secrets
+params/*.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Logs / tmp
+*.log
+tmp/
