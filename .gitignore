@@ -60,3 +60,6 @@ package-lock.json
 *.bak
 *.log
 packaged.yaml
+
+# Generated local-invoke event fixtures
+events/
