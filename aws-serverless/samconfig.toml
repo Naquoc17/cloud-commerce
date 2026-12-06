@@ -1,0 +1,76 @@
+version = 0.1
+
+# ─── Shared build settings ────────────────────────────────────────────────────
+[default]
+[default.global.parameters]
+stack_name = "lambdastore"
+
+[default.build.parameters]
+cached      = true
+parallel    = true
+use_container = false
+
+[default.validate.parameters]
+lint = true
+
+# ─── Dev environment ──────────────────────────────────────────────────────────
+# Usage: sam deploy --config-env dev
+# Or:    make deploy-dev
+[dev]
+[dev.deploy.parameters]
+stack_name          = "lambdastore-dev"
+s3_prefix           = "lambdastore-dev"
+region              = "ap-southeast-1"
+capabilities        = "CAPABILITY_IAM CAPABILITY_AUTO_EXPAND"
+confirm_changeset   = false
+resolve_s3          = true          # auto-create artifact bucket
+parameter_overrides = [
+    "Stage=dev",
+    "ProjectName=lambdastore",
+    "EnableData=true",
+    # Uncomment as you complete each build stage:
+    # "EnableAuth=true",          # Build Stage 5  — Cognito
+    # "EnableApi=true",           # Build Stage 11 — API Gateway advanced
+    # "EnableMessaging=true",     # Build Stage 14 — SQS/SNS
+    # "EnableObservability=true", # Build Stage 23 — X-Ray + CloudWatch
+    # "EnablePipeline=true",      # Build Stage 33 — CodePipeline
+]
+
+# ─── Staging environment ──────────────────────────────────────────────────────
+[staging]
+[staging.deploy.parameters]
+stack_name          = "lambdastore-staging"
+s3_prefix           = "lambdastore-staging"
+region              = "ap-southeast-1"
+capabilities        = "CAPABILITY_IAM CAPABILITY_AUTO_EXPAND"
+confirm_changeset   = true
+resolve_s3          = true
+parameter_overrides = [
+    "Stage=staging",
+    "ProjectName=lambdastore",
+    "EnableData=true",
+    "EnableAuth=true",
+    "EnableApi=true",
+    "EnableMessaging=true",
+    "EnableObservability=true",
+]
+
+# ─── Prod environment ─────────────────────────────────────────────────────────
+[prod]
+[prod.deploy.parameters]
+stack_name          = "lambdastore-prod"
+s3_prefix           = "lambdastore-prod"
+region              = "ap-southeast-1"
+capabilities        = "CAPABILITY_IAM CAPABILITY_AUTO_EXPAND"
+confirm_changeset   = true          # always review changes in prod
+resolve_s3          = true
+parameter_overrides = [
+    "Stage=prod",
+    "ProjectName=lambdastore",
+    "EnableData=true",
+    "EnableAuth=true",
+    "EnableApi=true",
+    "EnableMessaging=true",
+    "EnableObservability=true",
+    "EnablePipeline=true",
+]
